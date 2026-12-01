@@ -842,14 +842,68 @@ dateObserver.observe(saveDateSection);
    document.getElementById("seconds").textContent=String(s).padStart(2,"0");
  }
  updateCountdown();setInterval(updateCountdown,1000);
- // Google Calendar link, times encoded as UTC corresponding to 3-9 PM IST.
- const calStart="20270211T093000Z",calEnd="20270211T153000Z";
- const calParams=new URLSearchParams({
-   action:"TEMPLATE",text:"Wedding of Priyanka & Nitesh",dates:calStart+"/"+calEnd,
-   details:"Join us for the wedding celebrations, Sundowner Varmala and Pheras. Directions: "+MAP_URL,
-   location:ADDRESS
- });
- document.getElementById("calendarBtn").href="https://calendar.google.com/calendar/render?"+calParams.toString();
+ 
+// Add to Calendar: download a standard .ics file
+const calendarBtn = document.getElementById("calendarBtn");
+
+calendarBtn.addEventListener("click", (event) => {
+  event.preventDefault();
+
+  const icsEscape = (value) => String(value)
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\r?\n/g, "\\n");
+
+  const stamp = new Date().toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, "");
+
+  const eventDetails = [
+    "Wedding celebrations of Priyanka Das & Nitesh Sharma",
+    "Baraat arrival: 3:00 PM",
+    "Sundowner Varmala: 4:00 PM",
+    "Wedding Pheras: 6:00 PM",
+    "Venue: " + ADDRESS,
+    "Directions: " + MAP_URL
+  ].join("\n");
+
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Priyanka and Nitesh//Wedding Invitation//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    "UID:priyanka-nitesh-wedding-20270211@niteshpriyanka.github.io",
+    "DTSTAMP:" + stamp,
+    "DTSTART:20270211T093000Z",
+    "DTEND:20270211T153000Z",
+    "SUMMARY:" + icsEscape("Wedding of Priyanka & Nitesh"),
+    "LOCATION:" + icsEscape(ADDRESS),
+    "DESCRIPTION:" + icsEscape(eventDetails),
+    "URL:" + MAP_URL,
+    "STATUS:CONFIRMED",
+    "END:VEVENT",
+    "END:VCALENDAR"
+  ].join("\r\n");
+
+  const file = new Blob([ics], {
+    type: "text/calendar;charset=utf-8"
+  });
+
+  const fileUrl = URL.createObjectURL(file);
+  const downloadLink = document.createElement("a");
+
+  downloadLink.href = fileUrl;
+  downloadLink.download = "Priyanka-Nitesh-Wedding.ics";
+
+  document.body.appendChild(downloadLink);
+  downloadLink.click();
+  downloadLink.remove();
+
+  setTimeout(() => URL.revokeObjectURL(fileUrl), 1500);
+});
  // Generic centred carousel with touch swipe.
  function setupCarousel({trackId,cardSelector,dotsId,prevId,nextId,viewportId}){
    const track=document.getElementById(trackId),cards=[...track.querySelectorAll(cardSelector)],dots=document.getElementById(dotsId),viewport=document.getElementById(viewportId);
@@ -882,7 +936,7 @@ const autoAdvance = setInterval(() => {
    }
    if (festivitiesSeenAt === null) {
      festivitiesSeenAt = Date.now();
-     nextEventAdvanceAt = festivitiesSeenAt + 10000;
+     nextEventAdvanceAt = festivitiesSeenAt + 6000;
      return;
    }
    // Keep Aiburo Bhaat visible for 10 seconds, then allow 9 seconds per celebration.
@@ -890,57 +944,100 @@ const autoAdvance = setInterval(() => {
 
    if (index < cards.length - 1) {
      go(index + 1);
-     nextEventAdvanceAt = Date.now() + 9000;
+     nextEventAdvanceAt = Date.now() + 6000;
    } else {
      clearInterval(autoAdvance);
-     const weddingPage = document.getElementById("wedding-day");
-     weddingPage.scrollIntoView({
-       behavior: reducedMotion ? "auto" : "smooth",
-       block: "start"
-     });
 
-     setTimeout(() => {
-       const startY = window.scrollY;
-       const endY = weddingPage.offsetTop + weddingPage.offsetHeight - window.innerHeight;
 
-       function continueToReach() {
-         setTimeout(() => {
-           document.getElementById("reach").scrollIntoView({
-             behavior: reducedMotion ? "auto" : "smooth"
-           });
-           setTimeout(() => {
-             document.getElementById("rsvp").scrollIntoView({
-               behavior: reducedMotion ? "auto" : "smooth"
-             });
-             setTimeout(() => {
-               document.getElementById("closing").scrollIntoView({
-                 behavior: reducedMotion ? "auto" : "smooth"
-               });
-             }, 6000);
-           }, 6000);
-         }, 8000);
-       }
+const weddingPage = document.getElementById("wedding-day");
 
-       if (reducedMotion || endY <= startY) {
-         window.scrollTo(0, Math.max(0, endY));
-         continueToReach();
-         return;
-       }
+const root = document.documentElement;
+const previousScrollBehavior = root.style.scrollBehavior;
 
-       // Slowly scroll through the complete Wedding Day page for mobile reading.
-       const duration = 30000;
-       const startTime = performance.now();
-       function readWeddingDay(now) {
-         const progress = Math.min((now - startTime) / duration, 1);
-         window.scrollTo(0, startY + (Math.max(startY, endY) - startY) * progress);
-         if (progress < 1) requestAnimationFrame(readWeddingDay);
-         else continueToReach();
-       }
-       requestAnimationFrame(readWeddingDay);
-     }, 1000);
-   }
- }, 1000);
- }
+// Temporarily disable CSS smooth scrolling for precise positioning.
+root.style.scrollBehavior = "auto";
+
+weddingPage.scrollIntoView({
+  behavior: "auto",
+  block: "start"
+});
+
+function continueToReach() {
+  // Restore the original scrolling behaviour.
+  root.style.scrollBehavior = previousScrollBehavior;
+
+  // After 8 seconds, move to How to Reach.
+  setTimeout(() => {
+    document.getElementById("reach").scrollIntoView({
+      behavior: reducedMotion ? "auto" : "smooth"
+    });
+
+    // After another 6 seconds, move to RSVP.
+    setTimeout(() => {
+      document.getElementById("rsvp").scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth"
+      });
+
+      // After another 6 seconds, move to Closing.
+      setTimeout(() => {
+        document.getElementById("closing").scrollIntoView({
+          behavior: reducedMotion ? "auto" : "smooth"
+        });
+      }, 6000);
+
+    }, 6000);
+
+  }, 8000);
+}
+
+setTimeout(() => {
+  const startY = window.scrollY;
+
+  const endY = Math.max(
+    startY,
+    weddingPage.offsetTop +
+    weddingPage.offsetHeight -
+    window.innerHeight
+  );
+
+  // Reduced-motion devices skip the gradual animation.
+  if (reducedMotion || endY <= startY) {
+    window.scrollTo(0, endY);
+    continueToReach();
+    return;
+  }
+
+  // Slowly reveal the complete Wedding Day section.
+  const duration = 30000;
+  const startTime = performance.now();
+
+  function readWeddingDay(now) {
+    const progress = Math.min(
+      (now - startTime) / duration,
+      1
+    );
+
+    const easedProgress =
+      progress * progress * (3 - 2 * progress);
+
+    window.scrollTo(
+      0,
+      startY + (endY - startY) * easedProgress
+    );
+
+    if (progress < 1) {
+      requestAnimationFrame(readWeddingDay);
+    } else {
+      continueToReach();
+    }
+  }
+
+  requestAnimationFrame(readWeddingDay);
+
+}, 1000);
+  }
+}, 1000);
+}
   setupCarousel({trackId:"eventTrack",cardSelector:".event-card",dotsId:"eventDots",prevId:"eventPrev",nextId:"eventNext",viewportId:"eventCarousel"});
  // Copy address
  document.getElementById("copyAddress").addEventListener("click",async()=>{
