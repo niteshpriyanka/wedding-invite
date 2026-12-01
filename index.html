@@ -718,6 +718,7 @@ footer{text-align:center;padding:14px;background:var(--wine3);color:#cdb78c;font
   id="backgroundMusic"
   src="wedding-music.mp3"
   autoplay
+  muted
   loop
   preload="auto">
 </audio>
@@ -774,55 +775,21 @@ footer{text-align:center;padding:14px;background:var(--wine3);color:#cdb78c;font
    setTimeout(() => {
    document.getElementById("invitation").classList.add("sequence-started");
    }, 1800);
+// Automatically move to Save the Date after the names appear.
+   setTimeout(() => {
+     document.getElementById("save-date").scrollIntoView({
+       behavior: reducedMotion ? "auto" : "smooth"
+     });
+   }, 9800);
    setTimeout(()=>document.getElementById("invitation").scrollIntoView({behavior:reducedMotion?"auto":"smooth"}),950);
  });
- // Automatically open the book after 3 seconds if untouched.
+// Automatically open the book after 3 seconds if untouched.
 setTimeout(() => {
   if (!cover.classList.contains("open")) {
     document.getElementById("openBook").click();
   }
 }, 3000);
-// Automatically scroll to Save the Date 5 seconds after the groom's parents appear.
-let guestInteracted = false;
-
-const markGuestInteraction = () => {
-  guestInteracted = true;
-};
-document.addEventListener("pointerdown", e => {
-  const control = e.target.closest(
-    "button, a, input, select, textarea, [role='button']"
-  );
-
-  if (!control) return;
-  if (control.id === "openBook" || control.id === "tasselZone") return;
-
-  markGuestInteraction();
-}, true);
-
-document.addEventListener("focusin", e => {
-  if (e.target.closest("input, select, textarea")) {
-    markGuestInteraction();
-  }
-});
-document.addEventListener("focusin", e => {
-  if (e.target.closest("input, select, textarea")) {
-    markGuestInteraction();
-  }
-});
-const groomParents = document.querySelector(".groom-parents");
-
-groomParents.addEventListener("animationend", e => {
-  if (e.animationName !== "softAppear") return;
-
-  setTimeout(() => {
-    if (!guestInteracted) {
-      document.getElementById("save-date").scrollIntoView({
-        behavior: reducedMotion ? "auto" : "smooth"
-      });
-    }
-  }, 5000);
-}, { once: true });
- // Pull-down scroll. Supports touch, pointer/mouse, and keyboard.
+// Pull-down scroll. Supports touch, pointer/mouse, and keyboard.
  const zone=document.getElementById("tasselZone"), tassel=document.getElementById("tassel"), parchment=document.getElementById("parchment");
  const pullLabel=document.getElementById("pullLabel");let dragging=false,startY=0,dragDistance=0,revealed=false;
 function reveal(){
@@ -832,16 +799,13 @@ function reveal(){
   tassel.style.transform="translateY(0)";
   pullLabel.textContent="Your wedding day is revealed";
   burst(28);
-
   setTimeout(() => {
-    if (!guestInteracted) {
-      document.getElementById("festivities").scrollIntoView({
-        behavior: reducedMotion ? "auto" : "smooth"
-      });
-    }
+    document.getElementById("festivities").scrollIntoView({
+      behavior: reducedMotion ? "auto" : "smooth"
+    });
   }, 5000);
 }
- // Automatically reveal the wedding date 3 seconds after Save the Date appears.
+// Automatically reveal the wedding date 3 seconds after Save the Date appears.
 const saveDateSection = document.getElementById("save-date");
 
 const dateObserver = new IntersectionObserver(entries => {
@@ -890,7 +854,6 @@ dateObserver.observe(saveDateSection);
    let index=0,startX=0,delta=0,isDown=false;
    cards.forEach((_,i)=>{const b=document.createElement("button");b.className="dot"+(i===0?" active":"");b.setAttribute("aria-label","Go to item "+(i+1));b.addEventListener("click",()=>go(i,true));dots.appendChild(b)});
    function go(next, manual = false){
-    if (manual) guestInteracted = true;
      index=(next+cards.length)%cards.length;
      const card=cards[index],viewW=viewport.clientWidth,cardW=card.getBoundingClientRect().width;
      const offset=card.offsetLeft-(viewW-cardW)/2;
@@ -908,9 +871,9 @@ dateObserver.observe(saveDateSection);
    requestAnimationFrame(()=>go(0));
    
 const autoAdvance = setInterval(() => {
-  if (!guestInteracted &&
-      document.getElementById("festivities").getBoundingClientRect().top < window.innerHeight) {
-
+  if (
+  document.getElementById("festivities").getBoundingClientRect().top < window.innerHeight
+) {
     if (index < cards.length - 1) {
       go(index + 1);
     } else {
@@ -925,8 +888,6 @@ const autoAdvance = setInterval(() => {
       });
 
       setTimeout(() => {
-        if (guestInteracted) return;
-
         const startY = window.scrollY;
         const endY = weddingPage.offsetTop +
                      weddingPage.offsetHeight -
@@ -940,8 +901,6 @@ const autoAdvance = setInterval(() => {
           const startTime = performance.now();
 
           function readWeddingDay(now) {
-            if (guestInteracted) return;
-
             const progress = Math.min(
               (now - startTime) / duration, 1
             );
@@ -964,22 +923,16 @@ const autoAdvance = setInterval(() => {
         function continueToReach() {
           // Give guests time to finish reading.
           setTimeout(() => {
-            if (guestInteracted) return;
-
             document.getElementById("reach").scrollIntoView({
               behavior: reducedMotion ? "auto" : "smooth"
             });
 
             setTimeout(() => {
-              if (guestInteracted) return;
-
               document.getElementById("rsvp").scrollIntoView({
                 behavior: reducedMotion ? "auto" : "smooth"
               });
 
               setTimeout(() => {
-                if (guestInteracted) return;
-
                 document.getElementById("closing").scrollIntoView({
                   behavior: reducedMotion ? "auto" : "smooth"
                 });
