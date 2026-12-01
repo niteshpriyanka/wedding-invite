@@ -375,6 +375,9 @@ footer{text-align:center;padding:14px;background:var(--wine3);color:#cdb78c;font
   .scene-frame{height:300px!important}
 }
 @media(max-width:390px){
+  .event-card{height:auto;min-height:470px;overflow:visible}
+  .event-body{padding:20px 18px 22px}
+  .event-body > p:last-child{margin-top:12px!important;line-height:1.5!important;padding-bottom:4px}
   .event-card{min-height:450px}
   .event-top.illustrated-scene{height:230px!important;min-height:230px;flex-basis:230px}
   .scene-frame{height:clamp(235px,66vw,270px)!important;min-height:235px}
@@ -718,7 +721,6 @@ footer{text-align:center;padding:14px;background:var(--wine3);color:#cdb78c;font
   id="backgroundMusic"
   src="wedding-music.mp3"
   autoplay
-  muted
   loop
   preload="auto">
 </audio>
@@ -727,7 +729,7 @@ footer{text-align:center;padding:14px;background:var(--wine3);color:#cdb78c;font
   class="music-fab"
   id="musicToggle"
   title="Mute or unmute wedding music">
-  🔇
+  ♫
 </button>
 <div aria-live="polite" class="toast" id="toast" role="status"></div>
 <footer>Made with love · Priyanka &amp; Nitesh · 2027</footer>
@@ -852,6 +854,7 @@ dateObserver.observe(saveDateSection);
  function setupCarousel({trackId,cardSelector,dotsId,prevId,nextId,viewportId}){
    const track=document.getElementById(trackId),cards=[...track.querySelectorAll(cardSelector)],dots=document.getElementById(dotsId),viewport=document.getElementById(viewportId);
    let index=0,startX=0,delta=0,isDown=false;
+    let festivitiesSeenAt=null,nextEventAdvanceAt=null;
    cards.forEach((_,i)=>{const b=document.createElement("button");b.className="dot"+(i===0?" active":"");b.setAttribute("aria-label","Go to item "+(i+1));b.addEventListener("click",()=>go(i,true));dots.appendChild(b)});
    function go(next, manual = false){
      index=(next+cards.length)%cards.length;
@@ -871,88 +874,74 @@ dateObserver.observe(saveDateSection);
    requestAnimationFrame(()=>go(0));
    
 const autoAdvance = setInterval(() => {
-  if (
-  document.getElementById("festivities").getBoundingClientRect().top < window.innerHeight
-) {
-    if (index < cards.length - 1) {
-      go(index + 1);
-    } else {
-      clearInterval(autoAdvance);
+   const festivitiesVisible = document.getElementById("festivities").getBoundingClientRect().top < window.innerHeight;
+   if (!festivitiesVisible) {
+     festivitiesSeenAt = null;
+     nextEventAdvanceAt = null;
+     return;
+   }
+   if (festivitiesSeenAt === null) {
+     festivitiesSeenAt = Date.now();
+     nextEventAdvanceAt = festivitiesSeenAt + 10000;
+     return;
+   }
+   // Keep Aiburo Bhaat visible for 10 seconds, then allow 9 seconds per celebration.
+   if (Date.now() < nextEventAdvanceAt) return;
 
-      const weddingPage = document.getElementById("wedding-day");
+   if (index < cards.length - 1) {
+     go(index + 1);
+     nextEventAdvanceAt = Date.now() + 9000;
+   } else {
+     clearInterval(autoAdvance);
+     const weddingPage = document.getElementById("wedding-day");
+     weddingPage.scrollIntoView({
+       behavior: reducedMotion ? "auto" : "smooth",
+       block: "start"
+     });
 
-      // First bring the Wedding Day page into view.
-      weddingPage.scrollIntoView({
-        behavior: reducedMotion ? "auto" : "smooth",
-        block: "start"
-      });
+     setTimeout(() => {
+       const startY = window.scrollY;
+       const endY = weddingPage.offsetTop + weddingPage.offsetHeight - window.innerHeight;
 
-      setTimeout(() => {
-        const startY = window.scrollY;
-        const endY = weddingPage.offsetTop +
-                     weddingPage.offsetHeight -
-                     window.innerHeight;
+       function continueToReach() {
+         setTimeout(() => {
+           document.getElementById("reach").scrollIntoView({
+             behavior: reducedMotion ? "auto" : "smooth"
+           });
+           setTimeout(() => {
+             document.getElementById("rsvp").scrollIntoView({
+               behavior: reducedMotion ? "auto" : "smooth"
+             });
+             setTimeout(() => {
+               document.getElementById("closing").scrollIntoView({
+                 behavior: reducedMotion ? "auto" : "smooth"
+               });
+             }, 6000);
+           }, 6000);
+         }, 8000);
+       }
 
-        // Slowly scroll through the complete Wedding Day page.
-        if (reducedMotion || endY <= startY) {
-          window.scrollTo(0, Math.max(0, endY));
-        } else {
-          const duration = 15000;
-          const startTime = performance.now();
+       if (reducedMotion || endY <= startY) {
+         window.scrollTo(0, Math.max(0, endY));
+         continueToReach();
+         return;
+       }
 
-          function readWeddingDay(now) {
-            const progress = Math.min(
-              (now - startTime) / duration, 1
-            );
-
-            window.scrollTo(
-              0,
-              startY + (Math.max(startY, endY) - startY) * progress
-            );
-
-            if (progress < 1) {
-              requestAnimationFrame(readWeddingDay);
-            } else {
-              continueToReach();
-            }
-          }
-
-          requestAnimationFrame(readWeddingDay);
-        }
-
-        function continueToReach() {
-          // Give guests time to finish reading.
-          setTimeout(() => {
-            document.getElementById("reach").scrollIntoView({
-              behavior: reducedMotion ? "auto" : "smooth"
-            });
-
-            setTimeout(() => {
-              document.getElementById("rsvp").scrollIntoView({
-                behavior: reducedMotion ? "auto" : "smooth"
-              });
-
-              setTimeout(() => {
-                document.getElementById("closing").scrollIntoView({
-                  behavior: reducedMotion ? "auto" : "smooth"
-                });
-              }, 6000);
-
-            }, 6000);
-
-          }, 4500);
-        }
-
-        if (reducedMotion || endY <= startY) {
-          continueToReach();
-        }
-
-      }, 1000);
-    }
-  }
-}, 4000);
+       // Slowly scroll through the complete Wedding Day page for mobile reading.
+       const duration = 30000;
+       const startTime = performance.now();
+       function readWeddingDay(now) {
+         const progress = Math.min((now - startTime) / duration, 1);
+         window.scrollTo(0, startY + (Math.max(startY, endY) - startY) * progress);
+         if (progress < 1) requestAnimationFrame(readWeddingDay);
+         else continueToReach();
+       }
+       requestAnimationFrame(readWeddingDay);
+     }, 1000);
+   }
+ }, 1000);
  }
- setupCarousel({trackId:"eventTrack",cardSelector:".event-card",dotsId:"eventDots",prevId:"eventPrev",nextId:"eventNext",viewportId:"eventCarousel"});
+  setupCarousel({trackId:"eventTrack",cardSelector:".event-card",dotsId:"eventDots",prevId:"eventPrev",nextId:"eventNext",viewportId:"eventCarousel"});
  // Copy address
  document.getElementById("copyAddress").addEventListener("click",async()=>{
    try{await navigator.clipboard.writeText(ADDRESS);toast("Venue address copied")}
@@ -978,7 +967,7 @@ const autoAdvance = setInterval(() => {
 const backgroundMusic = document.getElementById("backgroundMusic");
 const musicBtn = document.getElementById("musicToggle");
 
-backgroundMusic.muted = true;
+backgroundMusic.muted = false;
 
 backgroundMusic.play().catch(() => {
   // Browser may block autoplay.
@@ -986,12 +975,13 @@ backgroundMusic.play().catch(() => {
 
 function startWeddingMusic() {
   backgroundMusic.muted = false;
-
-  backgroundMusic.play().catch(() => {
-    backgroundMusic.muted = true;
+  backgroundMusic.play().then(() => {
+    musicBtn.textContent = "♫";
+    musicBtn.setAttribute("aria-label", "Mute wedding music");
+  }).catch(() => {
+    // Mobile browsers may block audible autoplay until the guest interacts.
+    musicBtn.textContent = "♫";
   });
-
-  musicBtn.textContent = backgroundMusic.muted ? "🔇" : "♫";
 }
 
 document.addEventListener("pointerdown", function startOnFirstInteraction(e) {
@@ -1002,11 +992,11 @@ document.addEventListener("pointerdown", function startOnFirstInteraction(e) {
 }, { once: true });
 
 musicBtn.addEventListener("click", () => {
-  if (backgroundMusic.paused) {
+  if (backgroundMusic.paused || backgroundMusic.muted) {
     backgroundMusic.muted = false;
     backgroundMusic.play().catch(() => {});
   } else {
-    backgroundMusic.muted = !backgroundMusic.muted;
+    backgroundMusic.muted = true;
   }
 
   musicBtn.textContent = backgroundMusic.muted ? "🔇" : "♫";
