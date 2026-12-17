@@ -2106,6 +2106,41 @@
         display: none !important
       }
     }
+
+/* RSVP – mobile spacing adjustment only */
+@media (max-width: 699px) {
+  .reach {
+    min-height: 100svh;
+  }
+  .closing {
+    min-height: 100svh;
+  }
+  .rsvp {
+    padding-top: 42px;
+    padding-bottom: 42px;
+  }
+
+  .rsvp .section-head {
+    margin-bottom: 22px;
+  }
+
+  .rsvp-card {
+    padding: 18px 16px;
+  }
+
+  .rsvp-card label {
+    margin: 9px 0 5px;
+  }
+
+  .rsvp-options .radio-card {
+    margin: 8px 0;
+    padding: 10px 9px;
+  }
+
+  .rsvp-deadline {
+    margin: 12px 0;
+  }
+}
   </style>
 </head>
 
@@ -2444,7 +2479,16 @@
             behavior: reducedMotion ? "auto" : "smooth"
           });
         }, 9800);
-        setTimeout(() => document.getElementById("invitation").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" }), 950);
+        setTimeout(() => {
+  const invitation = document.getElementById("invitation");
+  const targetPosition =
+    invitation.getBoundingClientRect().top + window.scrollY + 90;
+
+  window.scrollTo({
+    top: targetPosition,
+    behavior: reducedMotion ? "auto" : "smooth"
+  });
+}, 950);
       });
       // Automatically open the book after 3 seconds if untouched.
       setTimeout(() => {
@@ -2463,10 +2507,18 @@
         pullLabel.textContent = "Your wedding day is revealed";
         burst(28);
         setTimeout(() => {
-          document.getElementById("festivities").scrollIntoView({
-            behavior: reducedMotion ? "auto" : "smooth"
-          });
-        }, 5000);
+  const firstEventCard = document.querySelector("#festivities .event-card");
+
+  if (firstEventCard) {
+    const targetPosition =
+      firstEventCard.getBoundingClientRect().top + window.scrollY - 150;
+
+    window.scrollTo({
+      top: targetPosition,
+      behavior: reducedMotion ? "auto" : "smooth"
+    });
+  }
+}, 5000);
       }
       // Automatically reveal the wedding date 3 seconds after Save the Date appears.
       const saveDateSection = document.getElementById("save-date");
@@ -2635,10 +2687,11 @@
 
                 // After another 6 seconds, move to RSVP.
                 setTimeout(() => {
-                  document.getElementById("rsvp").scrollIntoView({
-                    behavior: reducedMotion ? "auto" : "smooth"
+                  const rsvpSection = document.getElementById("rsvp");
+                  rsvpSection.scrollIntoView({
+                    behavior: reducedMotion ? "auto" : "smooth",
+                    block: "start"
                   });
-
                   // After another 6 seconds, move to Closing.
                   setTimeout(() => {
                     document.getElementById("closing").scrollIntoView({
